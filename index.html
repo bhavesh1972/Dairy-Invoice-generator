@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Shri Ganesh Dudh Dairy — Invoice Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:   #0f1c2e;
+  --ink2:  #1e3556;
+  --gold:  #b8882a;
+  --gold2: #d4a843;
+  --snow:  #ffffff;
+  --fog:   #f2f5f9;
+  --rule:  #dde3ec;
+  --muted: #6b7a90;
+  --red:   #c0392b;
+}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--fog);
+  min-height:100vh;
+  color:var(--ink);
+}
+
+/* ── TOPBAR ── */
+.topbar{
+  background:var(--ink);
+  padding:0 24px;
+  height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 16px rgba(0,0,0,.35);
+}
+.topbar-brand{display:flex;align-items:center;gap:12px}
+.topbar-icon{
+  width:40px;height:40px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+  box-shadow:0 2px 8px rgba(184,136,42,.4);
+  flex-shrink:0;
+}
+.topbar-name{
+  font-family:'DM Serif Display',serif;
+  font-size:18px;color:#fff;
+}
+.topbar-sub{font-size:11px;color:rgba(255,255,255,.4);margin-top:1px;letter-spacing:.07em;text-transform:uppercase}
+.topbar-upi{
+  font-size:11px;color:var(--gold2);
+  font-weight:600;letter-spacing:.04em;
+  background:rgba(255,255,255,.07);
+  padding:7px 14px;border-radius:20px;
+  border:1px solid rgba(212,168,67,.25);
+}
+@media(max-width:540px){.topbar-upi{display:none}}
+
+/* ── WRAP ── */
+.wrap{max-width:680px;margin:32px auto;padding:0 16px 64px}
+
+/* ── CARD ── */
+.card{
+  background:var(--snow);
+  border-radius:12px;
+  box-shadow:0 2px 18px rgba(15,28,46,.08),0 0 0 1px rgba(15,28,46,.04);
+  overflow:hidden;
+  margin-bottom:18px;
+}
+.card-head{
+  background:linear-gradient(100deg,var(--ink) 0%,var(--ink2) 100%);
+  padding:16px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.card-title{
+  color:rgba(255,255,255,.95);
+  font-size:12px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.inv-chip{
+  background:rgba(212,168,67,.15);
+  border:1px solid rgba(212,168,67,.35);
+  color:var(--gold2);
+  font-size:12px;font-weight:700;letter-spacing:.06em;
+  padding:4px 14px;border-radius:20px;
+}
+.card-body{padding:22px}
+@media(max-width:460px){.card-body{padding:16px}}
+
+/* ── GRID ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:480px){.grid2{grid-template-columns:1fr}}
+
+/* ── FIELD ── */
+.f{display:flex;flex-direction:column;gap:5px}
+.f label{
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);
+}
+.f input,.f select{
+  width:100%;padding:11px 13px;
+  border:1.5px solid var(--rule);border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);
+  background:var(--fog);outline:none;
+  transition:border .18s,box-shadow .18s,background .18s;
+  -webkit-appearance:none;appearance:none;
+}
+.f input:focus,.f select:focus{
+  border-color:var(--ink2);background:#fff;
+  box-shadow:0 0 0 3px rgba(30,53,86,.10);
+}
+.f input[readonly]{
+  background:#e9ecf2;color:var(--muted);cursor:default;font-weight:600;
+}
+
+/* ── CUSTOMER ── */
+.cust-row{
+  display:flex;align-items:center;gap:14px;
+  background:var(--fog);border:1.5px solid var(--rule);
+  border-radius:10px;padding:14px 16px;
+}
+.cust-av{
+  width:44px;height:44px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:15px;letter-spacing:-.01em;
+  box-shadow:0 2px 8px rgba(15,28,46,.18);
+}
+.cust-name{font-weight:700;font-size:15px;color:var(--ink);line-height:1.3}
+.cust-sub{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.04em;text-transform:uppercase}
+.cust-lock{
+  margin-left:auto;font-size:10px;font-weight:600;
+  color:var(--muted);background:var(--rule);
+  padding:4px 10px;border-radius:10px;white-space:nowrap;flex-shrink:0;
+}
+
+/* ── MILK CARDS ── */
+.milk-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:480px){.milk-grid{grid-template-columns:1fr}}
+
+.mcard{
+  border:1.5px solid var(--rule);border-radius:10px;
+  overflow:hidden;transition:border .2s,box-shadow .2s;
+}
+.mcard.lit{border-color:var(--ink2);box-shadow:0 3px 14px rgba(30,53,86,.12)}
+
+.mcard-head{padding:12px 14px;display:flex;align-items:center;gap:8px}
+.cow-h{background:#fef9ee}
+.buf-h{background:#f0faf4}
+.mcard-head span.icon{font-size:19px}
+.mcard-head span.lbl{font-size:13px;font-weight:700;color:var(--ink)}
+
+.mcard-body{padding:14px;display:flex;flex-direction:column;gap:10px}
+.mcard-body .f label{font-size:10px}
+
+.mamt{
+  margin-top:2px;padding:9px 12px;
+  background:var(--fog);border-radius:7px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.mamt .la{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.mamt .va{font-size:15px;font-weight:700;color:var(--ink)}
+
+/* ── TOTALS ── */
+.tot-table{width:100%;border-collapse:collapse;margin-bottom:18px}
+.tot-table td{padding:8px 0;font-size:13px;border-bottom:1px solid var(--rule)}
+.tot-table tr:last-child td{border-bottom:none}
+.tot-table td:last-child{text-align:right;font-weight:500}
+.tot-table .lb{color:var(--muted);font-weight:500}
+
+.grand{
+  background:var(--ink);border-radius:9px;
+  padding:14px 18px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.grand .gl{color:rgba(255,255,255,.65);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.grand .gv{color:var(--gold2);font-size:23px;font-weight:700}
+
+/* ── ERR ── */
+.err{color:var(--red);font-size:12px;margin-top:10px;display:none;font-weight:500}
+.err.show{display:block}
+
+/* ── BTN ── */
+.btn{
+  width:100%;padding:15px 20px;margin-top:18px;
+  background:linear-gradient(100deg,var(--ink) 0%,var(--ink2) 100%);
+  color:#fff;border:none;border-radius:10px;
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:transform .15s,box-shadow .15s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(15,28,46,.28)}
+.btn:active{transform:translateY(0)}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;left:50%;
+  transform:translateX(-50%) translateY(120px);
+  background:var(--ink);color:#fff;
+  padding:13px 26px;border-radius:30px;
+  font-size:13px;font-weight:600;
+  box-shadow:0 6px 24px rgba(0,0,0,.25);
+  transition:transform .38s cubic-bezier(.34,1.56,.64,1);
+  z-index:999;white-space:nowrap;
+  border:1px solid rgba(255,255,255,.08);
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast .ck{color:var(--gold2)}
+
+/* ── PAGE FOOTER ── */
+.pgfoot{
+  text-align:center;font-size:11px;color:var(--muted);
+  padding:16px;letter-spacing:.04em;
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-icon">🐄</div>
+    <div>
+      <div class="topbar-name">Shri Ganesh Dudh Dairy</div>
+      <div class="topbar-sub">Invoice Generator</div>
+    </div>
+  </div>
+  <div class="topbar-upi">UPI &nbsp;+91 99797 52888</div>
+</div>
+
+<div class="wrap">
+
+  <!-- INVOICE DETAILS -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Invoice Details</span>
+      <span class="inv-chip">INV # <span id="invDisp">—</span></span>
+    </div>
+    <div class="card-body">
+      <div class="grid2">
+        <div class="f">
+          <label>Invoice Number</label>
+          <input type="text" id="invoiceNo" readonly/>
+        </div>
+        <div class="f">
+          <label>Invoice Date</label>
+          <input type="date" id="invoiceDate"/>
+        </div>
+        <div class="f">
+          <label>Billing Month</label>
+          <select id="billingMonth">
+            <option value="">— Select —</option>
+            <option>January</option><option>February</option><option>March</option>
+            <option>April</option><option>May</option><option>June</option>
+            <option>July</option><option>August</option><option>September</option>
+            <option>October</option><option>November</option><option>December</option>
+          </select>
+        </div>
+        <div class="f">
+          <label>Billing Year</label>
+          <input type="number" id="billingYear" placeholder="2026" min="2020" max="2099"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BILL TO -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Bill To</span>
+    </div>
+    <div class="card-body">
+      <div class="cust-row">
+        <div class="cust-av">RP</div>
+        <div>
+          <div class="cust-name">Renew Power Pvt. Ltd.</div>
+          <div class="cust-sub">Fixed Customer</div>
+        </div>
+        <div class="cust-lock">🔒 Fixed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MILK DETAILS -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Milk Details</span>
+    </div>
+    <div class="card-body">
+      <div class="milk-grid">
+
+        <!-- COW -->
+        <div class="mcard" id="cowCard">
+          <div class="mcard-head cow-h">
+            <span class="icon">🐄</span>
+            <span class="lbl">Cow Milk</span>
+          </div>
+          <div class="mcard-body">
+            <div class="f">
+              <label>Rate (Rs. / Litre)</label>
+              <input type="number" id="cowRate" placeholder="0.00" min="0" step="0.01" oninput="calc()"/>
+            </div>
+            <div class="f">
+              <label>Quantity (Litres)</label>
+              <input type="number" id="cowQty" placeholder="0" min="0" step="0.1" oninput="calc()"/>
+            </div>
+            <div class="mamt">
+              <span class="la">Amount</span>
+              <span class="va" id="cowAmt">Rs. 0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BUFFALO -->
+        <div class="mcard" id="bufCard">
+          <div class="mcard-head buf-h">
+            <span class="icon">🐃</span>
+            <span class="lbl">Buffalo Milk</span>
+          </div>
+          <div class="mcard-body">
+            <div class="f">
+              <label>Rate (Rs. / Litre)</label>
+              <input type="number" id="bufRate" placeholder="0.00" min="0" step="0.01" oninput="calc()"/>
+            </div>
+            <div class="f">
+              <label>Quantity (Litres)</label>
+              <input type="number" id="bufQty" placeholder="0" min="0" step="0.1" oninput="calc()"/>
+            </div>
+            <div class="mamt">
+              <span class="la">Amount</span>
+              <span class="va" id="bufAmt">Rs. 0.00</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Invoice Summary</span>
+    </div>
+    <div class="card-body">
+      <table class="tot-table">
+        <tr><td class="lb">Subtotal</td><td>Rs. <span id="subtotal">0.00</span></td></tr>
+        <tr><td class="lb">Tax Rate</td><td>Rs. 0.00</td></tr>
+        <tr><td class="lb">Sales Tax</td><td>Rs. 0.00</td></tr>
+        <tr><td class="lb">Other Charges</td><td>Rs. 0.00</td></tr>
+      </table>
+      <div class="grand">
+        <span class="gl">Total Payable</span>
+        <span class="gv">Rs. <span id="grandTotal">0.00</span></span>
+      </div>
+
+      <p class="err" id="errMsg">
+        Please fill at least one milk type (rate + quantity), and select billing month and year.
+      </p>
+
+      <button class="btn" onclick="generate()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <line x1="9" y1="15" x2="15" y2="15"/>
+        </svg>
+        Generate &amp; Download PDF Invoice
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="pgfoot">
+  Shri Ganesh Dudh Dairy &nbsp;&middot;&nbsp; Shop No. 7, Nilkanth Square, Madhapur, Bhuj, Gujarat – 370020
+</div>
+
+<div class="toast" id="toast">
+  <span class="ck">✔</span>&nbsp; Invoice PDF downloaded successfully!
+</div>
+
+<script>
+/* ─── Invoice counter ─── */
+const KEY = 'sgdd_inv_num';
+let base = parseInt(localStorage.getItem(KEY) || '1422', 10);
+const nxt = () => base + 1;
+
+function init(){
+  document.getElementById('invoiceNo').value = nxt();
+  document.getElementById('invDisp').textContent = nxt();
+  const d = new Date();
+  document.getElementById('invoiceDate').value = d.toISOString().split('T')[0];
+  document.getElementById('billingYear').value = d.getFullYear();
+  const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('billingMonth').value = M[d.getMonth()];
+}
+
+/* ─── Calc ─── */
+function r(n){ return n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function calc(){
+  const cr=+document.getElementById('cowRate').value||0, cq=+document.getElementById('cowQty').value||0;
+  const br=+document.getElementById('bufRate').value||0, bq=+document.getElementById('bufQty').value||0;
+  const ca=cr*cq, ba=br*bq, sub=ca+ba;
+  document.getElementById('cowAmt').textContent   = 'Rs. '+r(ca);
+  document.getElementById('bufAmt').textContent   = 'Rs. '+r(ba);
+  document.getElementById('subtotal').textContent = r(sub);
+  document.getElementById('grandTotal').textContent = r(sub);
+  document.getElementById('cowCard').classList.toggle('lit', cr>0||cq>0);
+  document.getElementById('bufCard').classList.toggle('lit', br>0||bq>0);
+}
+
+function valid(){
+  const cr=+document.getElementById('cowRate').value||0, cq=+document.getElementById('cowQty').value||0;
+  const br=+document.getElementById('bufRate').value||0, bq=+document.getElementById('bufQty').value||0;
+  return (cr>0&&cq>0 || br>0&&bq>0)
+    && document.getElementById('billingMonth').value
+    && document.getElementById('billingYear').value;
+}
+
+/* ─── PDF ─── */
+function generate(){
+  const errEl = document.getElementById('errMsg');
+  if(!valid()){ errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  const PW=210, PH=297, ML=16, MR=16, RX=PW-MR;
+
+  // Colour palette arrays
+  const NAVY  = [15,28,46];
+  const NAVY2 = [30,53,86];
+  const GOLD  = [184,136,42];
+  const GOLDT = [212,168,67];
+  const WHITE = [255,255,255];
+  const LGRAY = [242,245,249];
+  const RULE  = [221,227,236];
+  const MUTED = [107,122,144];
+  const INK   = [15,28,46];
+  const ALTROW= [248,250,253];
+
+  /* ==== HEADER ==== */
+  doc.setFillColor(...NAVY);
+  doc.rect(0, 0, PW, 40, 'F');
+
+  // Gold accent bar at bottom of header
+  doc.setFillColor(...GOLD);
+  doc.rect(0, 40, PW, 1.5, 'F');
+
+  // Company name
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(20);
+  doc.setTextColor(...WHITE);
+  doc.text('Shri Ganesh Dudh Dairy', ML, 16);
+
+  // Sub-line
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(160,180,210);
+  doc.text('Fresh Dairy Products  |  Bhuj, Gujarat', ML, 23);
+  doc.text('Shop No. 7, Nilkanth Square, Gandhi Circle Junavas Pase, Madhapur, Bhuj, Gujarat - 370020', ML, 29);
+  doc.text('UPI Payment: +91 99797 52888', ML, 35);
+
+  // INVOICE label (top-right)
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(26);
+  doc.setTextColor(...GOLDT);
+  doc.text('INVOICE', RX, 22, {align:'right'});
+  doc.setFontSize(10);
+  doc.setTextColor(160,180,210);
+  doc.text('TAX INVOICE / BILL', RX, 29, {align:'right'});
+
+  /* ==== META BLOCK ==== */
+  const invNum  = parseInt(document.getElementById('invoiceNo').value);
+  const invDate = document.getElementById('invoiceDate').value;
+  const bMonth  = document.getElementById('billingMonth').value;
+  const bYear   = document.getElementById('billingYear').value;
+  const fmtDate = new Date(invDate).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+
+  let y = 50;
+
+  // LEFT: Bill To
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...MUTED);
+  doc.text('BILL TO', ML, y);
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(15);
+  doc.setTextColor(...INK);
+  doc.text('Renew Power Pvt. Ltd.', ML, y+8);
+
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...MUTED);
+  doc.text('Customer', ML, y+15);
+
+  // RIGHT: Invoice details panel
+  const PX = 118; // panel left X
+  const PW2 = RX - PX;
+
+  doc.setFillColor(...LGRAY);
+  doc.roundedRect(PX, y-4, PW2, 36, 3, 3, 'F');
+  doc.setDrawColor(...RULE);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(PX, y-4, PW2, 36, 3, 3, 'S');
+
+  const metaRows = [
+    ['Invoice No.', `#${invNum}`],
+    ['Date',        fmtDate],
+    ['Billing Month', `${bMonth} ${bYear}`],
+    ['Customer',    'Renew Power Pvt. Ltd.'],
+  ];
+  let ry = y + 3;
+  metaRows.forEach(([lbl,val])=>{
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MUTED);
+    doc.text(lbl, PX+6, ry);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...INK);
+    doc.text(val, RX-4, ry, {align:'right'});
+    ry += 8;
+  });
+
+  /* ==== LINE SEPARATOR ==== */
+  y = 96;
+  doc.setDrawColor(...RULE);
+  doc.setLineWidth(0.4);
+  doc.line(ML, y, RX, y);
+
+  /* ==== ITEMS TABLE ==== */
+  const cr=+document.getElementById('cowRate').value||0, cq=+document.getElementById('cowQty').value||0;
+  const br=+document.getElementById('bufRate').value||0, bq=+document.getElementById('bufQty').value||0;
+  const ca=cr*cq, ba=br*bq, sub=ca+ba;
+
+  const rows=[];
+  if(cr>0||cq>0) rows.push([
+    'Cow Milk',
+    'Per Litre',
+    cr>0 ? `Rs. ${cr.toFixed(2)}` : '—',
+    cq>0 ? cq.toFixed(2) : '—',
+    `Rs. ${r(ca)}`
+  ]);
+  if(br>0||bq>0) rows.push([
+    'Buffalo Milk',
+    'Per Litre',
+    br>0 ? `Rs. ${br.toFixed(2)}` : '—',
+    bq>0 ? bq.toFixed(2) : '—',
+    `Rs. ${r(ba)}`
+  ]);
+
+  doc.autoTable({
+    startY: y+5,
+    head: [['Product','Unit','Rate','Qty (Litres)','Amount']],
+    body: rows,
+    theme:'grid',
+    styles:{
+      font:'helvetica',
+      fontSize:10,
+      cellPadding:{top:8,bottom:8,left:6,right:6},
+      textColor:INK,
+      lineColor:RULE,
+      lineWidth:0.3,
+    },
+    headStyles:{
+      fillColor:NAVY,
+      textColor:WHITE,
+      fontStyle:'bold',
+      fontSize:8.5,
+      halign:'center',
+      cellPadding:{top:7,bottom:7,left:6,right:6},
+    },
+    columnStyles:{
+      0:{cellWidth:58, fontStyle:'bold'},
+      1:{cellWidth:28, halign:'center', textColor:MUTED},
+      2:{cellWidth:32, halign:'right'},
+      3:{cellWidth:35, halign:'right'},
+      4:{cellWidth:41, halign:'right', fontStyle:'bold'},
+    },
+    alternateRowStyles:{fillColor:ALTROW},
+    margin:{left:ML, right:MR},
+  });
+
+  /* ==== TOTALS ==== */
+  let ty = doc.lastAutoTable.finalY + 8;
+
+  const TX = 122, TVX = RX;
+  const totRows = [
+    ['Sub Total',     `Rs. ${r(sub)}`],
+    ['Tax Rate',      'Rs. 0.00'],
+    ['Sales Tax',     'Rs. 0.00'],
+    ['Other Charges', 'Rs. 0.00'],
+  ];
+  totRows.forEach(([lbl,val])=>{
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    doc.text(lbl, TX, ty);
+    doc.setFont('helvetica','500');
+    doc.setTextColor(...INK);
+    doc.text(val, TVX, ty, {align:'right'});
+    doc.setDrawColor(...RULE);
+    doc.setLineWidth(0.3);
+    doc.line(TX, ty+3, TVX, ty+3);
+    ty += 10;
+  });
+
+  // Grand total bar
+  ty += 3;
+  doc.setFillColor(...NAVY);
+  doc.roundedRect(TX-5, ty-6, TVX-TX+11, 14, 3, 3, 'F');
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(9);
+  doc.setTextColor(...GOLDT);
+  doc.text('TOTAL PAYABLE', TX, ty+2);
+  doc.setFontSize(13);
+  doc.text(`Rs. ${r(sub)}`, TVX, ty+2.5, {align:'right'});
+
+  /* ==== PAYMENT NOTE ==== */
+  ty += 20;
+  doc.setFillColor(248,250,253);
+  doc.roundedRect(ML, ty, RX-ML, 28, 3, 3, 'F');
+  doc.setDrawColor(...RULE);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(ML, ty, RX-ML, 28, 3, 3, 'S');
+
+  // Gold left bar
+  doc.setFillColor(...GOLD);
+  doc.roundedRect(ML, ty, 3, 28, 1, 1, 'F');
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...INK);
+  doc.text('Payment Instructions', ML+8, ty+8);
+
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...MUTED);
+  doc.text('Please make all payments to Shri Ganesh Dudh Dairy.', ML+8, ty+15);
+  doc.text(`UPI: +91 99797 52888  |  Quote Invoice #${invNum} when paying.`, ML+8, ty+21);
+
+  /* ==== FOOTER BAR ==== */
+  const FY = PH - 20;
+  doc.setFillColor(...NAVY);
+  doc.rect(0, FY, PW, 20, 'F');
+
+  // Gold strip on left
+  doc.setFillColor(...GOLD);
+  doc.rect(0, FY, 5, 20, 'F');
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.setTextColor(...WHITE);
+  doc.text('Thank You for Your Business!', PW/2, FY+9, {align:'center'});
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(140,160,185);
+  doc.text('Shri Ganesh Dudh Dairy  |  Bhuj, Gujarat  |  UPI: +91 99797 52888', PW/2, FY+15.5, {align:'center'});
+
+  /* ==== SAVE ==== */
+  const fn = `Invoice_${invNum}_ReNewPower_${bMonth.slice(0,3)}${bYear}.pdf`;
+  doc.save(fn);
+
+  // Bump counter
+  localStorage.setItem(KEY, invNum);
+  base = invNum;
+  document.getElementById('invoiceNo').value = nxt();
+  document.getElementById('invDisp').textContent = nxt();
+
+  // Toast
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+init();
+</script>
+</body>
+</html>
